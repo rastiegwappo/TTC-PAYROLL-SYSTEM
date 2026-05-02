@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Payroll Form | TTC Payroll{% endblock %}
+{% block internal_css %}
+.payroll-form-card { border-radius: 16px; border: 1px solid #e8edff; }
+.section-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6b7a90;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+.calc-input { min-width: 110px; }
+#payslip-card {
+  overflow: hidden;
+  border: 2px solid #222;
+  background: #d8d8d8;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto 2rem;
+  color: #121212;
+  font-family: Arial, sans-serif;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+}
+.payslip-top {
+  text-align: center;
+  padding: 0.22rem 0.6rem 0.14rem;
+  border-bottom: 1px solid #2f2f2f;
+}
+.payslip-brand {
+  display: block;
+}
+.payslip-brand img { display: none; }
+.payslip-brand-title {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.9rem;
+  text-align: center;
+}
+.payslip-brand-subtitle {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.1;
+}
+.payslip-badge,
+.payslip-block-title {
+  border-top: 1px solid #b0b0b0;
+  border-bottom: 1px solid #b0b0b0;
+  text-align: center;
+  padding: 0.2rem 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.payslip-badge { background: #f5cf00; }
+.payslip-block-title { background: #efc7cb; }
+.payslip-meta {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.16rem 0.7rem 0.2rem;
+  border-bottom: 1px solid #c9c9c9;
+}
+.payslip-meta .category-line {
+  margin-top: 0.12rem;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+.payslip-identities {
+  padding: 0.28rem 0.72rem 0.14rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-bottom: 1px solid #c8c8c8;
+}
+.payslip-identities .line { margin-bottom: 0.15rem; }
+.payslip-identities .line:last-child { margin-bottom: 0; }
+.payslip-lines {
+  padding: 0.12rem 0.2rem 0.12rem;
+}
+.payslip-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.66rem;
+  line-height: 1.1;
+  padding: 0.02rem 0.32rem;
+  border-bottom: 1px solid rgba(40, 40, 40, 0.12);
+}
+.payslip-line > span:first-child {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+.payslip-line .amount { font-weight: 700; }
+.payslip-line .amount {
+  flex: 0 0 96px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.payslip-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+.payslip-line.total { font-weight: 800; }
+.payslip-line.total {
+  background: rgba(255, 255, 255, 0.35);
+  border-top: 1px solid rgba(40, 40, 40, 0.25);
+}
+.payslip-line.shade { background: #f5e77a; border-top: 1px solid #d8ca5c; border-bottom: 1px solid #d8ca5c; }
+.payslip-line.deductions,
+.payslip-line.deductions .amount { color: #d82323; font-weight: 700; }
+.signature-area {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 0.35rem;
+  padding: 0.04rem 0.32rem 0.08rem;
+  margin-top: auto;
+}
+.signature-box {
+  width: 74px;
+  height: 24px;
+  border: 1px solid #888;
+  background: transparent;
+}
+.signature-label {
+  font-size: 0.58rem;
+  align-self: flex-end;
+  white-space: nowrap;
+}
+.amount-row.net {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.05rem 0.45rem 0.1rem;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border-top: 1px solid rgba(40, 40, 40, 0.3);
+  background: rgba(255, 255, 255, 0.25);
+}
+.payslip-footer {
+  background: #7ba6e3;
+  border-top: 1px solid #5f86c2;
+  padding: 0.2rem 0.32rem;
+  font-size: 0.62rem;
+  display: flex;
+  justify-content: space-between;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+@media (max-width: 576px) {
+  .payroll-form-card {
+    padding: 1rem !important;
+  }
+  .payslip-top {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.7rem;
+  }
+  .payslip-brand-title {
+    font-size: 0.9rem;
+    letter-spacing: 0.06em;
+  }
+  .signature-area {
+    justify-content: center;
+  }
+  .signature-box {
+    width: 100%;
+  }
+  .payslip-export-actions .btn,
+  .payslip-export-actions .form-select {
+    width: 100%;
+  }
+  .payslip-footer {
+    flex-direction: column;
+    gap: 0.2rem;
+    text-align: center;
+  }
+}
+{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h4 class="mb-1 fw-bold">Payroll Entry</h4>
+    <p class="text-muted mb-0 small">
+      {{ teacher.first_name }} {{ teacher.last_name }} (TTC: {{ teacher.ttc_name or (teacher.first_name ~ " " ~ teacher.last_name) }}) · {{ teacher.category }} ·
+      {{ teacher.shift_info or "PM Shift" }} ·
+      Payslip cutoff: <strong>{{ payslip_start.strftime('%b %d, %Y') }} – {{ payslip_end.strftime('%b %d, %Y') }}</strong>
+    </p>
+  </div>
+  <a class="btn btn-outline-primary rounded-pill px-3" href="{{ url_for('dashboard_by_category', category_slug=category_to_slug[teacher.category]) }}">Back to dashboard</a>
+</div>
+
+<form method="post" class="card app-card payroll-form-card p-4 mb-4" id="payroll-form">
+  <p class="section-label">Earnings — class counts</p>
+  <p class="form-hint mb-3">Total book class = sum of the five fields below; total earnings = (total book class × (rate + incentives)) + ND + trainings + duties.</p>
+  <div class="row g-3 mb-3">
+    {% for field, label in [
+      ('num_book_class', 'Booked classes'),
+      ('lock_system', 'System-locked open slots'),
+      ('no_book_assured', 'No-booked but assured'),
+      ('num_ot', 'Overtime'),
+      ('class_refund', 'Class refunds')
+    ] %}
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">{{ label }}</label>
+      <input type="number" step="0.01" name="{{ field }}" value="{{ payroll[field] }}" class="form-control calc-input earnings-base" required>
+    </div>
+    {% endfor %}
+  </div>
+
+  <p class="section-label">Earnings — rates and direct additions</p>
+  <div class="row g-3 mb-3">
+    {% for field, label in [
+      ('rate', 'Rate'),
+      ('incentives', 'Incentives'),
+      ('nd', 'ND'),
+      ('trainings', 'Trainings'),
+      ('duties', 'Duties')
+    ] %}
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">{{ label }}</label>
+      <input type="number" step="0.01" name="{{ field }}" value="{{ payroll[field] }}" class="form-control calc-input earnings-factor {{ 'earnings-direct' if field in ['nd', 'trainings', 'duties'] else '' }}" required>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="alert alert-primary border-0 rounded-3 mb-4">
+    <div class="d-flex flex-wrap gap-4 align-items-baseline">
+      <span>Total book class: <strong id="total-book-class">{{ payroll.total_book_class }}</strong></span>
+      <span>Total earnings: <span class="bold-total" id="total-earnings">{{ "{:,.2f}".format(payroll.total_earnings|float) }}</span></span>
+    </div>
+  </div>
+
+  <p class="section-label">Deductions</p>
+  <div class="row g-3 mb-4">
+    {% for field, label in [
+      ('bc_penalties', 'BC penalties'),
+      ('qc', 'QC'),
+      ('loan', 'Loan'),
+      ('canteen', 'Canteen'),
+      ('ttc_savings', 'TTC savings'),
+      ('ca', 'CA'),
+      ('avon_pc', 'Avon/PC'),
+      ('others', 'Others')
+    ] %}
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">{{ label }}</label>
+      <input type="number" step="0.01" name="{{ field }}" value="{{ payroll[field] }}" class="form-control deduction-item" required>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="alert alert-light border rounded-3 mb-4">
+    <div class="d-flex flex-wrap gap-4 justify-content-between align-items-center">
+      <span>Total deductions: <strong id="total-deductions">{{ "{:,.2f}".format(payroll.total_deductions|float) }}</strong></span>
+      <span>Net pay: <span class="bold-total" id="net-pay">{{ "{:,.2f}".format(payroll.net_pay|float) }}</span></span>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 payslip-export-actions">
+    <button type="submit" class="btn btn-primary px-4">Save payroll</button>
+    <select id="payslip-format" class="form-select" style="max-width: 180px;">
+      <option value="png">Download as PNG</option>
+      <option value="jpeg">Download as JPEG</option>
+      <option value="pdf">Download as PDF</option>
+    </select>
+    <button type="button" id="download-payslip" class="btn btn-success px-4">Download payslip</button>
+  </div>
+</form>
+
+<section id="payslip-card">
+  <div class="payslip-top">
+    <div class="payslip-brand">
+      <img src="{{ url_for('static', filename='images/ttc-logo-transparent.png') }}" alt="TTC">
+      <div>
+        <div class="payslip-brand-title">STATEMENT OF ACCOUNT</div>
+      </div>
+    </div>
+  </div>
+  <div class="payslip-body">
+    <div class="payslip-meta">
+      <div>Cutoff Date: {{ payslip_start.strftime('%B %d') }}-{{ payslip_end.strftime('%B %d, %Y') }}</div>
+      <div class="category-line">{{ teacher.category|upper }}</div>
+    </div>
+    <div class="payslip-identities">
+      <div class="line">REAL NAME: {{ teacher.first_name }} {{ teacher.last_name }}</div>
+      <div class="line">TTC NAME: {{ teacher.ttc_name or (teacher.first_name ~ " " ~ teacher.last_name) }}</div>
+      <div class="line">SHIFT: {{ teacher.shift_info or "PM Shift" }}</div>
+    </div>
+    <div class="payslip-block-title">- EARNINGS -</div>
+    <div class="payslip-lines">
+      <div class="payslip-line shade"><span>Number of Booked Class:</span><span class="amount">₱<span id="preview-num-book-class">{{ "{:,.2f}".format(payroll.num_book_class|float) }}</span></span></div>
+      <div class="payslip-line"><span>Lock by. System (Openslot):</span><span class="amount">₱<span id="preview-lock-system">{{ "{:,.2f}".format(payroll.lock_system|float) }}</span></span></div>
+      <div class="payslip-line shade"><span>No book class but assured:</span><span class="amount">₱<span id="preview-no-book-assured">{{ "{:,.2f}".format(payroll.no_book_assured|float) }}</span></span></div>
+      <div class="payslip-line"><span>No of Overtime:</span><span class="amount">₱<span id="preview-num-ot">{{ "{:,.2f}".format(payroll.num_ot|float) }}</span></span></div>
+      <div class="payslip-line shade"><span>Class Refund:</span><span class="amount">₱<span id="preview-class-refund">{{ "{:,.2f}".format(payroll.class_refund|float) }}</span></span></div>
+      <div class="payslip-line total"><span>Total Booked Class:</span><span class="amount">₱<span id="preview-total-book-class">{{ "{:,.2f}".format(payroll.total_book_class|float) }}</span></span></div>
+      <div style="height: 0.25rem;"></div>
+      <div class="payslip-line"><span>Rate:</span><span class="amount">₱<span id="preview-rate">{{ "{:,.2f}".format(payroll.rate|float) }}</span></span></div>
+      <div class="payslip-line"><span>Incentives:</span><span class="amount">₱<span id="preview-incentives">{{ "{:,.2f}".format(payroll.incentives|float) }}</span></span></div>
+      <div class="payslip-line"><span>ND:</span><span class="amount">₱<span id="preview-nd">{{ "{:,.2f}".format(payroll.nd|float) }}</span></span></div>
+      <div class="payslip-line"><span>Trainings:</span><span class="amount">₱<span id="preview-trainings">{{ "{:,.2f}".format(payroll.trainings|float) }}</span></span></div>
+      <div class="payslip-line"><span>Duties:</span><span class="amount">₱<span id="preview-duties">{{ "{:,.2f}".format(payroll.duties|float) }}</span></span></div>
+      <div class="payslip-line total"><span>Total Earnings:</span><span class="amount">₱<span id="preview-earnings">{{ "{:,.2f}".format(payroll.total_earnings|float) }}</span></span></div>
+    </div>
+    <div class="payslip-block-title">-DEDUCTIONS-</div>
+    <div class="payslip-lines">
+      <div class="payslip-line deductions"><span>BC Deduction:</span><span class="amount">₱<span id="preview-bc-penalties">{{ "{:,.2f}".format(payroll.bc_penalties|float) }}</span></span></div>
+      <div class="payslip-line deductions"><span>QC:</span><span class="amount">₱<span id="preview-qc">{{ "{:,.2f}".format(payroll.qc|float) }}</span></span></div>
+      <div class="payslip-line deductions"><span>Loan:</span><span class="amount">₱<span id="preview-loan">{{ "{:,.2f}".format(payroll.loan|float) }}</span></span></div>
+      <div class="payslip-line deductions"><span>Canteen:</span><span class="amount">₱<span id="preview-canteen">{{ "{:,.2f}".format(payroll.canteen|float) }}</span></span></div>
+      <div class="payslip-line deductions"><span>TTC Savings:</span><span class="amount">₱<span id="preview-ttc-savings">{{ "{:,.2f}".format(payroll.ttc_savings|float) }}</span></span></div>
+      <div class="payslip-line deductions"><span>Cash Advance:</span><span class="amount">₱<span id="preview-ca">{{ "{:,.2f}".format(payroll.ca|float) }}</span></span></div>
+      <div class="payslip-line deductions"><span>Avon/PC:</span><span class="amount">₱<span id="preview-avon-pc">{{ "{:,.2f}".format(payroll.avon_pc|float) }}</span></span></div>
+      <div class="payslip-line deductions"><span>Others:</span><span class="amount">₱<span id="preview-others">{{ "{:,.2f}".format(payroll.others|float) }}</span></span></div>
+      <div class="payslip-line total"><span>Total:</span><span class="amount">₱<span id="preview-deductions">{{ "{:,.2f}".format(payroll.total_deductions|float) }}</span></span></div>
+    </div>
+    <div class="amount-row net"><span>NET Income:</span><span>₱<span id="preview-net">{{ "{:,.2f}".format(payroll.net_pay|float) }}</span></span></div>
+    <div class="signature-area">
+      <div class="signature-box"></div>
+      <div class="signature-label">Teacher Signature</div>
+    </div>
+  </div>
+  <div class="payslip-footer">
+    <span>Total Savings as of {{ payslip_end.strftime('%B %d, %Y') }}</span>
+    <span>₱<span id="preview-savings">{{ "{:,.2f}".format(payroll.ttc_savings|float) }}</span></span>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+{% endblock %}

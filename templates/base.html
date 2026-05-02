@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    {% block head_extra %}{% endblock %}
+    <title>{% block title %}TTC Payroll{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/ttc-logo-transparent.png') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --ttc-bg: #f6f8ff;
+            --ttc-primary: #3b5bdb;
+            --ttc-accent: #5c7cfa;
+            --ttc-card: #ffffff;
+        }
+        body {
+            background: var(--ttc-bg);
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body.has-topbar {
+            padding-top: 86px;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .app-card {
+            border: 0;
+            border-radius: 16px;
+            background: var(--ttc-card);
+            box-shadow: 0 10px 25px rgba(23, 43, 77, 0.08);
+        }
+        .category-btn {
+            border-radius: 30px;
+            padding: 0.45rem 1rem;
+            font-weight: 600;
+        }
+        .nav-pill {
+            border-radius: 20px;
+            border: 1px solid #dce4ff;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.85rem;
+            color: #3b5bdb;
+            background: #f5f8ff;
+        }
+        .total-chip {
+            border-radius: 10px;
+            background: #edf2ff;
+            color: #2b4acb;
+            padding: 0.65rem 0.9rem;
+            font-weight: 600;
+        }
+        .table thead th {
+            background: #eef1ff;
+            border-bottom: 0;
+        }
+        .bold-total {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1d2f7a;
+        }
+        .form-hint {
+            color: #5f6b7a;
+            font-size: 0.9rem;
+        }
+        .navbar-brand-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.1;
+            margin-left: 0.5rem;
+        }
+        .navbar-brand-text .brand-name {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #3b5bdb;
+        }
+        .navbar-brand-text .brand-subtitle {
+            font-size: 0.65rem;
+            color: #6b7a90;
+            font-weight: 500;
+        }
+        .topbar-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .topbar-brand img {
+            width: 50px;
+            max-width: 50%;
+            height: auto;
+        }
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .app-topbar {
+            backdrop-filter: blur(6px);
+            background: rgba(255, 255, 255, 0.95) !important;
+        }
+        .flash-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin: 0 0 1.4rem;
+            position: sticky;
+            top: 1rem;
+            z-index: 1100;
+            backdrop-filter: blur(10px);
+        }
+        .flash-stack .app-alert {
+            animation: flash-in 0.35s ease;
+        }
+        @keyframes flash-in {
+            from {
+                opacity: 0;
+                transform: translateY(-12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .app-alert {
+            border: 0;
+            border-radius: 18px;
+            padding: 1rem 1rem 1rem 0.95rem;
+            box-shadow: 0 18px 40px rgba(18, 40, 99, 0.12);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.85rem;
+            border-left: 4px solid transparent;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            background-clip: padding-box;
+            backdrop-filter: blur(4px);
+        }
+        .app-alert:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 22px 44px rgba(18, 40, 99, 0.16);
+        }
+        .app-alert .flash-icon {
+            flex-shrink: 0;
+            width: 2.2rem;
+            height: 2.2rem;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+        .app-alert .alert-body {
+            flex: 1;
+            min-width: 0;
+        }
+        .app-alert .alert-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 800;
+            opacity: 0.85;
+            display: block;
+            margin-bottom: 0.2rem;
+        }
+        .app-alert .alert-message {
+            font-size: 0.95rem;
+            line-height: 1.45;
+        }
+        .app-alert.alert-success {
+            background: linear-gradient(120deg, #e4faf0, #f0fdf6);
+            color: #0b5134;
+            border-left-color: #2f9d6a;
+        }
+        .app-alert.alert-success .flash-icon {
+            background: rgba(47, 157, 106, 0.15);
+            color: #1e7a52;
+        }
+        .app-alert.alert-danger {
+            background: linear-gradient(120deg, #ffeef0, #fff5f6);
+            color: #7a1a24;
+            border-left-color: #e03146;
+        }
+        .app-alert.alert-danger .flash-icon {
+            background: rgba(224, 49, 70, 0.12);
+            color: #c92a35;
+        }
+        .app-alert.alert-warning {
+            background: linear-gradient(120deg, #fff6e6, #fffbf0);
+            color: #7a5200;
+            border-left-color: #f59f00;
+        }
+        .app-alert.alert-warning .flash-icon {
+            background: rgba(245, 159, 0, 0.15);
+            color: #d68b00;
+        }
+        .app-alert.alert-info,
+        .app-alert.alert-primary {
+            background: linear-gradient(120deg, #e8f0ff, #f4f7ff);
+            color: #1f3d8f;
+            border-left-color: #4c6ef5;
+        }
+        .app-alert.alert-info .flash-icon,
+        .app-alert.alert-primary .flash-icon {
+            background: rgba(76, 110, 245, 0.12);
+            color: #3b5bdb;
+        }
+        .app-alert .btn-close {
+            margin-left: auto;
+            flex-shrink: 0;
+            padding: 0.6rem;
+        }
+        .app-alert.app-alert-payroll-reset {
+            background: linear-gradient(125deg, #ede7ff 0%, #f8f5ff 45%, #fff9e6 100%);
+            color: #3d2f6b;
+            border-left-color: #7950f2;
+            box-shadow: 0 14px 36px rgba(67, 42, 153, 0.12);
+        }
+        .app-alert.app-alert-payroll-reset .flash-icon {
+            background: linear-gradient(145deg, rgba(121, 80, 242, 0.2), rgba(255, 212, 59, 0.25));
+            color: #5f3dc4;
+            border-radius: 12px;
+            padding: 0.15rem;
+        }
+        .app-alert.app-alert-payroll-reset .flash-icon svg {
+            display: block;
+        }
+        .app-alert.app-alert-payroll-reset .alert-label {
+            color: #5f3dc4;
+        }
+        .app-alert.app-alert-payroll-reset .alert-message {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+        .app-alert.app-alert-payroll-reset .alert-main {
+            font-weight: 600;
+            color: #3d2f6b;
+        }
+        .app-alert.app-alert-payroll-reset .alert-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .app-alert.app-alert-payroll-reset .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.22rem 0.55rem;
+            background: rgba(95, 61, 196, 0.12);
+            color: #4c33a3;
+        }
+        .app-alert .flash-icon svg {
+            display: block;
+        }
+        .app-alert.app-alert-admin-event {
+            background: linear-gradient(125deg, #eaf3ff 0%, #f4f8ff 55%, #eefcf7 100%);
+            color: #1f3d66;
+            border-left-color: #228be6;
+        }
+        .app-alert.app-alert-admin-event .flash-icon {
+            background: rgba(34, 139, 230, 0.14);
+            color: #1864ab;
+        }
+        .app-alert.app-alert-admin-event .alert-label {
+            color: #1864ab;
+        }
+        @media (max-width: 768px) {
+            .topbar-brand {
+                width: 100%;
+                justify-content: center;
+            }
+            .navbar-brand-text {
+                margin-left: 0.4rem;
+            }
+            .topbar-actions {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+        {% block internal_css %}{% endblock %}
+    </style>
+</head>
+<body class="{% if session.get('admin_id') %}has-topbar {% endif %}{% block body_class %}{% endblock %}">
+    {% if session.get("admin_id") %}
+    <nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm fixed-top app-topbar">
+        <div class="container topbar-container">
+            <a class="navbar-brand d-flex align-items-center text-primary py-1 topbar-brand" href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='images/ttc-logo-transparent.png') }}" alt="TTC" class="d-inline-block">
+                <div class="navbar-brand-text">
+                    <span class="brand-name">Technological Training Center</span>
+                    <span class="brand-subtitle">Payroll System</span>
+                </div>
+            </a>
+            <div class="topbar-actions">
+                <span class="nav-pill align-self-center">Category-Separated Payroll</span>
+                <a class="btn btn-outline-primary btn-sm" href="{{ url_for('history') }}">History</a>
+                <a class="btn btn-outline-danger btn-sm" href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+    <main class="container pb-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack">
+                    {% for category, message in messages %}
+                        {% set is_payroll = message.startswith('PAYROLL_RESET|') %}
+                        {% set is_event = message.startswith('EVENT|') %}
+                        {% set payroll_parts = message.split('|') if is_payroll else [] %}
+                        {% set event_parts = message.split('|') if is_event else [] %}
+                        {% set display_message = message[14:] if is_payroll else message %}
+                        {% set label = 'New payroll' if is_payroll else (event_parts[1] if is_event and event_parts|length >= 2 else category) %}
+                        <div class="alert alert-{{ category }} app-alert alert-dismissible fade show {% if is_payroll %}app-alert-payroll-reset{% endif %}{% if is_event %} app-alert-admin-event{% endif %}" role="alert" data-autodismiss="6000">
+                            <span class="flash-icon" aria-hidden="true">
+                                {% if is_payroll %}
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v4l2.5 2.5M12 3a9 9 0 1 0 9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 14h10v2H7v-2zM8 9h8v3H8V9z" fill="currentColor" opacity=".35"/></svg>
+                                {% elif is_event %}
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 12l5 5 11-11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.6" opacity=".45"/></svg>
+                                {% elif category == 'success' %}
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                {% elif category == 'danger' %}
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 8v5M12 17h.01M10.3 3.6h3.4L21 18.4H3L10.3 3.6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                                {% elif category == 'warning' %}
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 9v4M12 17h.01M10.3 4.2L3.2 18.4h17.6L13.7 4.2L12 2z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                                {% else %}
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 10v6M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                {% endif %}
+                            </span>
+                            <div class="alert-body">
+                                <span class="alert-label">{{ label }}</span>
+                                {% if is_payroll and payroll_parts|length >= 5 %}
+                                <span class="alert-message">
+                                    <span class="alert-main">Payroll reset created successfully for <strong>{{ payroll_parts[1] }}</strong>.</span>
+                                    <span class="alert-meta">
+                                        <span class="meta-pill">{{ payroll_parts[2] }} teacher(s)</span>
+                                        <span class="meta-pill">{{ payroll_parts[3] }} snapshot(s) saved</span>
+                                        <span class="meta-pill">Cut-off: {{ payroll_parts[4] }}</span>
+                                    </span>
+                                </span>
+                                {% elif is_event and event_parts|length >= 3 %}
+                                <span class="alert-message">
+                                    <span class="alert-main">{{ event_parts[2] }}</span>
+                                    {% if event_parts|length >= 4 and event_parts[3] %}
+                                    <span class="alert-meta">
+                                        <span class="meta-pill">{{ event_parts[3] }}</span>
+                                    </span>
+                                    {% endif %}
+                                </span>
+                                {% else %}
+                                <span class="alert-message">{{ display_message }}</span>
+                                {% endif %}
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

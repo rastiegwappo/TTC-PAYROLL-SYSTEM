@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Payroll History | TTC Payroll{% endblock %}
+{% block internal_css %}
+.history-filters .form-control, .history-filters .form-select { border-radius: 10px; }
+.history-hero {
+  background: linear-gradient(135deg, #eef2ff, #f7f9ff);
+  border: 1px solid #dfe7ff;
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+}
+.history-breakdown {
+  min-width: 260px;
+}
+.history-breakdown .chip {
+  display: inline-block;
+  border: 1px solid #dce4ff;
+  background: #f8faff;
+  border-radius: 999px;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.72rem;
+  margin: 0.08rem;
+}
+{% endblock %}
+{% block content %}
+<div class="history-hero d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+  <div>
+    <h4 class="mb-1 fw-bold">Payroll History — {{ selected_category }}</h4>
+    <p class="text-muted small mb-0">Each <strong>New Payroll</strong> reset saves a dated deduction snapshot for that category. Use the filters to narrow by date or teacher. The table lists every saved row; the cards below group deductions by reset date.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('export_history', category_slug=category_to_slug[selected_category], q=query, start_date=start_date, end_date=end_date, period=period) }}" class="btn btn-success rounded-pill">Download Excel (filtered)</a>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary rounded-pill">Back</a>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for category in categories %}
+  <a href="{{ url_for('history_by_category', category_slug=category_to_slug[category]) }}"
+     class="btn {{ 'btn-primary' if selected_category == category else 'btn-outline-primary' }} category-btn">
+    {{ category }}
+  </a>
+  {% endfor %}
+</div>
+
+<form method="get" action="{{ url_for('history_by_category', category_slug=category_to_slug[selected_category]) }}" class="card app-card p-3 mb-3 history-filters">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-3 col-md-6">
+      <label class="form-label small fw-semibold mb-1">Search</label>
+      <input type="text" name="q" class="form-control" placeholder="Teacher name or note" value="{{ query }}">
+    </div>
+    <div class="col-lg-2 col-md-6">
+      <label class="form-label small fw-semibold mb-1">From</label>
+      <input type="date" name="start_date" class="form-control" value="{{ start_date }}">
+    </div>
+    <div class="col-lg-2 col-md-6">
+      <label class="form-label small fw-semibold mb-1">To</label>
+      <input type="date" name="end_date" class="form-control" value="{{ end_date }}">
+    </div>
+    <div class="col-lg-2 col-md-6">
+      <label class="form-label small fw-semibold mb-1">Quick period</label>
+      <select name="period" class="form-select">
+        <option value="all" {{ "selected" if period == "all" else "" }}>All</option>
+        <option value="day" {{ "selected" if period == "day" else "" }}>Today</option>
+        <option value="week" {{ "selected" if period == "week" else "" }}>This week</option>
+        <option value="month" {{ "selected" if period == "month" else "" }}>This month</option>
+        <option value="year" {{ "selected" if period == "year" else "" }}>This year</option>
+      </select>
+    </div>
+    <div class="col-lg-3 col-md-12 d-flex gap-2 flex-wrap">
+      <button type="submit" class="btn btn-primary flex-grow-1">Apply</button>
+      <a href="{{ url_for('history_by_category', category_slug=category_to_slug[selected_category]) }}" class="btn btn-outline-secondary">Clear</a>
+    </div>
+  </div>
+</form>
+
+{% if deduction_batches %}
+<div class="mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h5 class="fw-bold mb-0">Deduction breakdown by payroll reset (dated)</h5>
+    <a href="{{ url_for('export_deduction_breakdown', category_slug=category_to_slug[selected_category], q=query, start_date=start_date, end_date=end_date, period=period) }}" class="btn btn-success btn-sm rounded-pill">⬇ Download Excel</a>
+  </div>
+  <p class="small text-muted mb-3">Each card is one <strong>New Payroll</strong> action for {{ selected_category }}, with the reset date/time and totals for that run only.</p>
+  <div class="row g-3">
+    {% for b in deduction_batches %}
+    <div class="col-12 col-xl-6">
+      <div class="card app-card h-100 border-start border-4 border-primary border-opacity-50 shadow-sm">
+        <div class="card-body">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+              <div class="text-uppercase small text-muted fw-semibold" style="letter-spacing:0.06em;">Reset saved</div>
+              <div class="fw-bold text-primary fs-5">{{ b.created_at.strftime('%B %d, %Y') }}</div>
+              <div class="small text-muted">{{ b.created_at.strftime('%I:%M %p') }} · {{ b.teacher_count|int }} teacher record(s)</div>
+            </div>
+            {% if b.note %}<span class="badge bg-light text-dark border">{{ b.note }}</span>{% endif %}
+          </div>
+          <div class="history-breakdown small mb-2">
+            <span class="chip">BC {{ "{:,.2f}".format(b.bc_penalties|float) }}</span>
+            <span class="chip">QC {{ "{:,.2f}".format(b.qc|float) }}</span>
+            <span class="chip">Loan {{ "{:,.2f}".format(b.loan|float) }}</span>
+            <span class="chip">Canteen {{ "{:,.2f}".format(b.canteen|float) }}</span>
+            <span class="chip">TTC Savings {{ "{:,.2f}".format(b.ttc_savings|float) }}</span>
+            <span class="chip">CA {{ "{:,.2f}".format(b.ca|float) }}</span>
+            <span class="chip">Avon/PC {{ "{:,.2f}".format(b.avon_pc|float) }}</span>
+            <span class="chip">Others {{ "{:,.2f}".format(b.others|float) }}</span>
+          </div>
+          <div class="pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="badge rounded-pill bg-danger bg-opacity-10 text-danger">Total deductions {{ "{:,.2f}".format(b.total_deductions|float) }}</span>
+            <span class="badge rounded-pill bg-success bg-opacity-10 text-success">Total net pay {{ "{:,.2f}".format(b.total_net_pay|float) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% elif deduction_aggregates and deduction_aggregates.snapshot_count %}
+<p class="small text-muted border-start border-3 border-secondary ps-2 mb-3">Older snapshots have no reset grouping. From now on, each <strong>New Payroll</strong> creates a dated deduction card above.</p>
+{% endif %}
+
+<div class="card app-card p-0 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Saved at</th>
+          <th>Teacher</th>
+          <th>Gross</th>
+          <th>Deductions Breakdown</th>
+          <th>Total Deductions</th>
+          <th>Net pay</th>
+          <th>Cut-off</th>
+          <th>Cycle</th>
+          <th>Note</th>
+          <th class="text-end">Excel</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in records %}
+        <tr>
+          <td class="text-nowrap small">
+            <div class="fw-semibold">{{ row.created_at.strftime('%b %d, %Y') if row.created_at else '—' }}</div>
+            <div class="text-muted">{{ row.created_at.strftime('%I:%M %p') if row.created_at else '' }}</div>
+          </td>
+          <td>
+            <div class="fw-semibold">{{ row.teacher_name }}</div>
+            <div class="small text-muted">TTC: {{ row.ttc_name }}</div>
+          </td>
+          <td>{{ "{:,.2f}".format(row.total_earnings|float) }}</td>
+          <td class="small history-breakdown">
+            <span class="chip">BC {{ "{:,.2f}".format(row.bc_penalties|float) }}</span>
+            <span class="chip">QC {{ "{:,.2f}".format(row.qc|float) }}</span>
+            <span class="chip">Loan {{ "{:,.2f}".format(row.loan|float) }}</span>
+            <span class="chip">Canteen {{ "{:,.2f}".format(row.canteen|float) }}</span>
+            <span class="chip">TTC Savings {{ "{:,.2f}".format(row.ttc_savings|float) }}</span>
+            <span class="chip">CA {{ "{:,.2f}".format(row.ca|float) }}</span>
+            <span class="chip">Avon/PC {{ "{:,.2f}".format(row.avon_pc|float) }}</span>
+            <span class="chip">Others {{ "{:,.2f}".format(row.others|float) }}</span>
+          </td>
+          <td>{{ "{:,.2f}".format(row.total_deductions|float) }}</td>
+          <td><strong>{{ "{:,.2f}".format(row.net_pay|float) }}</strong></td>
+          <td>{{ row.cut_off_date or "—" }}</td>
+          <td class="small">{{ row.cycle_start or "—" }} → {{ row.cycle_end or "—" }}</td>
+          <td class="small text-muted">{{ row.snapshot_note or "—" }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-success rounded-pill"
+               href="{{ url_for('export_history', category_slug=category_to_slug[selected_category], q=query, start_date=start_date, end_date=end_date, period=period, teacher_id=row.teacher_id) }}">Row</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="text-center text-muted py-4">No history for this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-2 mb-0"><strong>Row</strong> downloads Excel for that teacher only (same date/period filters apply).</p>
+{% endblock %}

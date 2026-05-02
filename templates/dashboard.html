@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | TTC Payroll{% endblock %}
+{% block internal_css %}
+.hero-panel {
+    background: linear-gradient(135deg, #3b5bdb, #5c7cfa);
+    color: #fff;
+    border-radius: 16px;
+    box-shadow: 0 14px 30px rgba(45, 76, 189, 0.25);
+}
+.quick-stat {
+    border: 1px solid #e8edff;
+    border-radius: 12px;
+    padding: 0.85rem;
+    background: #fff;
+}
+.quick-stat .label {
+    color: #5f6b7a;
+    font-size: 0.85rem;
+}
+.quick-stat .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #243b8f;
+}
+.section-title {
+    font-weight: 700;
+    color: #2f3f88;
+}
+.toolbar {
+    background: #f8faff;
+    border: 1px solid #e7ecff;
+    border-radius: 12px;
+    padding: 0.75rem;
+}
+.search-toolbar {
+    background: #ffffff;
+    border: 1px solid #e2e9ff;
+    border-radius: 12px;
+    padding: 0.75rem;
+}
+.payroll-table thead th {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.section-card-title {
+    color: #1f2f80;
+    font-weight: 800;
+}
+.teacher-name-cell .sub {
+    color: #6b7a90;
+    font-size: 0.78rem;
+}
+.deduction-breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.5rem;
+}
+.deduction-breakdown-item {
+    background: #f8faff;
+    border: 1px solid #e2e9ff;
+    border-radius: 10px;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.85rem;
+}
+.deduction-breakdown-item .label {
+    color: #5f6b7a;
+    display: block;
+}
+.deduction-breakdown-item .value {
+    color: #243b8f;
+    font-weight: 700;
+}
+{% endblock %}
+{% block content %}
+<div class="hero-panel p-3 p-md-4 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <h3 class="mb-1">Admin Dashboard</h3>
+            <small class="d-block opacity-90">Payslip cutoff shown to teachers:
+                <strong>{{ payslip_start.strftime('%b %d, %Y') }} – {{ payslip_end.strftime('%b %d, %Y') }}</strong>
+                {% if cycle.payslip_cutoff_start %}<span class="badge bg-light text-dark ms-1">custom</span>{% endif %}
+            </small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#addTeacherModal">Add Teacher</button>
+            <form action="{{ url_for('new_payroll') }}" method="post" onsubmit="return confirm('Reset payroll values for this category only?');">
+                <input type="hidden" name="category" value="{{ selected_category }}">
+                <button class="btn btn-warning">New Payroll ({{ selected_category }})</button>
+            </form>
+        </div>
+    </div>
+    <div class="mt-3 pt-3 border-top border-light border-opacity-25">
+        <form action="{{ url_for('update_payslip_cutoff') }}" method="post" class="row g-2 align-items-end">
+            <input type="hidden" name="redirect_category_slug" value="{{ category_to_slug[selected_category] }}">
+            <div class="col-12"><span class="small fw-semibold text-white-50 text-uppercase" style="letter-spacing:0.06em;">Payslip cutoff period (manual)</span></div>
+            <div class="col-sm-auto">
+                <label class="form-label text-white-50 small mb-0">From</label>
+                <input type="date" name="payslip_cutoff_start" class="form-control form-control-sm" value="{{ cycle.payslip_cutoff_start or '' }}">
+            </div>
+            <div class="col-sm-auto">
+                <label class="form-label text-white-50 small mb-0">To</label>
+                <input type="date" name="payslip_cutoff_end" class="form-control form-control-sm" value="{{ cycle.payslip_cutoff_end or '' }}">
+            </div>
+            <div class="col-sm-auto d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-sm btn-light">Save cutoff</button>
+            </div>
+            <div class="col-12 small text-white-50">Set both dates for a custom range on payslips, or clear below to use the payroll cycle dates.</div>
+        </form>
+        <form action="{{ url_for('update_payslip_cutoff') }}" method="post" class="mt-2">
+            <input type="hidden" name="redirect_category_slug" value="{{ category_to_slug[selected_category] }}">
+            <input type="hidden" name="clear_payslip_cutoff" value="1">
+            <button type="submit" class="btn btn-sm btn-outline-light">Clear custom cutoff</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-2 mb-4">
+    <div class="col-md-4">
+        <div class="quick-stat">
+            <div class="label">Teachers in {{ selected_category }}</div>
+            <div class="value">{{ teachers|length }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="quick-stat">
+            <div class="label">Active Teachers</div>
+            <div class="value">{{ teachers|selectattr('status', 'equalto', 'Active')|list|length }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="quick-stat">
+            <div class="label">Category Total Net Pay</div>
+            <div class="value">{{ "{:,.2f}".format(totals.total_net_pay|float) }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    {% for category in categories %}
+    <a href="{{ url_for('dashboard_by_category', category_slug=category_to_slug[category]) }}"
+       class="btn {{ 'btn-primary' if selected_category == category else 'btn-outline-primary' }} category-btn">
+       {{ category }}
+    </a>
+    {% endfor %}
+</div>
+
+<section class="card app-card mb-4 p-3">
+    <div class="toolbar d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h5 class="mb-0 section-title">Payroll Section - {{ selected_category }}</h5>
+        <small class="text-muted">This page manages only {{ selected_category }} teachers.</small>
+    </div>
+    <form class="search-toolbar d-flex flex-wrap gap-2 mb-3" method="get" action="{{ url_for('dashboard_by_category', category_slug=category_to_slug[selected_category]) }}">
+        <input type="text" name="q" class="form-control" style="max-width: 320px;" placeholder="Search teacher, position, status..." value="{{ query }}">
+        <button class="btn btn-primary">Search</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('dashboard_by_category', category_slug=category_to_slug[selected_category]) }}">Clear</a>
+        <a class="btn btn-outline-success" href="{{ url_for('export_category', category_slug=category_to_slug[selected_category], q=query) }}">Download Excel (list)</a>
+        <a class="btn btn-success" href="{{ url_for('payslip_sheet', category_slug=category_to_slug[selected_category]) }}">Payslip sheets (PDF, active only)</a>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle payroll-table">
+            <thead>
+                <tr>
+                    <th>Teacher</th>
+                    <th>Shift (from role)</th>
+                    <th>Position</th>
+                    <th>Status</th>
+                    <th>Gross Pay</th>
+                    <th>Deductions</th>
+                    <th>Net Pay</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in teachers %}
+                <tr>
+                    <td class="teacher-name-cell">
+                        <div class="fw-semibold">{{ t.first_name }} {{ t.last_name }}</div>
+                        <div class="sub">TTC: {{ t.ttc_name or (t.first_name ~ " " ~ t.last_name) }} | Role: {{ t.category }}</div>
+                    </td>
+                    <td>{{ t.shift_info or "PM Shift" }}</td>
+                    <td>{{ t.position }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if t.status == 'Active' else 'bg-secondary' }}">{{ t.status }}</span>
+                    </td>
+                    <td>{{ "{:,.2f}".format(t.gross_pay|float) }}</td>
+                    <td>{{ "{:,.2f}".format(t.deductions|float) }}</td>
+                    <td><strong>{{ "{:,.2f}".format(t.net_pay|float) }}</strong></td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('payroll_form', teacher_id=t.teacher_id) }}">
+                                Payroll
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-teacher"
+                                data-bs-toggle="modal" data-bs-target="#editTeacherModal"
+                                data-teacher-id="{{ t.teacher_id }}"
+                                data-first-name="{{ t.first_name|e }}"
+                                data-last-name="{{ t.last_name|e }}"
+                                data-ttc-name="{{ (t.ttc_name or '')|e }}"
+                                data-position="{{ t.position|e }}"
+                                data-status="{{ t.status|e }}"
+                                data-category="{{ t.category|e }}">Edit</button>
+                            <a class="btn btn-sm btn-outline-success" href="{{ url_for('export_teacher', teacher_id=t.teacher_id) }}" title="Excel summary">Excel</a>
+                            <form method="post" action="{{ url_for('delete_teacher', teacher_id=t.teacher_id) }}" onsubmit="return confirm('Delete this teacher permanently?');" class="d-inline">
+                                <button class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted">No teachers under this category yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="mt-2">
+        <h6 class="mb-2 section-title">Deductions Breakdown ({{ selected_category }})</h6>
+        <div class="deduction-breakdown-grid mb-2">
+            <div class="deduction-breakdown-item"><span class="label">BC Penalties</span><span class="value">{{ "{:,.2f}".format(totals.bc_penalties|float) }}</span></div>
+            <div class="deduction-breakdown-item"><span class="label">QC</span><span class="value">{{ "{:,.2f}".format(totals.qc|float) }}</span></div>
+            <div class="deduction-breakdown-item"><span class="label">Loan</span><span class="value">{{ "{:,.2f}".format(totals.loan|float) }}</span></div>
+            <div class="deduction-breakdown-item"><span class="label">Canteen</span><span class="value">{{ "{:,.2f}".format(totals.canteen|float) }}</span></div>
+            <div class="deduction-breakdown-item"><span class="label">TTC Savings</span><span class="value">{{ "{:,.2f}".format(totals.ttc_savings|float) }}</span></div>
+            <div class="deduction-breakdown-item"><span class="label">CA</span><span class="value">{{ "{:,.2f}".format(totals.ca|float) }}</span></div>
+            <div class="deduction-breakdown-item"><span class="label">Avon/PC</span><span class="value">{{ "{:,.2f}".format(totals.avon_pc|float) }}</span></div>
+            <div class="deduction-breakdown-item"><span class="label">Others</span><span class="value">{{ "{:,.2f}".format(totals.others|float) }}</span></div>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-6"><div class="total-chip">Total Deductions: {{ "{:,.2f}".format(totals.total_deductions|float) }}</div></div>
+            <div class="col-md-6"><div class="total-chip">Total Net Pay: {{ "{:,.2f}".format(totals.total_net_pay|float) }}</div></div>
+        </div>
+    </div>
+</section>
+
+<section class="card app-card p-3">
+    <h5 class="mb-3 section-card-title">Teacher Information Directory</h5>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Real Name</th>
+                    <th>TTC Name</th>
+                    <th>Role</th>
+                    <th>Position</th>
+                    <th>Shift</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for teacher in teacher_directory %}
+                <tr>
+                    <td>{{ teacher.first_name }} {{ teacher.last_name }}</td>
+                    <td>{{ teacher.ttc_name or (teacher.first_name ~ " " ~ teacher.last_name) }}</td>
+                    <td>{{ teacher.category }}</td>
+                    <td>{{ teacher.position }}</td>
+                    <td>{{ teacher.shift_info or "PM Shift" }}</td>
+                    <td>{{ teacher.status }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-muted text-center">No teacher records yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div class="modal fade" id="addTeacherModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('add_teacher') }}" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Teacher</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-control" name="first_name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-control" name="last_name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Position</label>
+                            <input type="text" class="form-control" name="position" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">TTC Name</label>
+                            <input type="text" class="form-control" name="ttc_name" placeholder="Name shown in payslip" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status">
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Role</label>
+                            <select class="form-select" name="category">
+                                {% for category in categories %}
+                                <option value="{{ category }}" {{ "selected" if category == selected_category else "" }}>{{ category }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary">Save Teacher</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editTeacherModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="editTeacherForm" action="" method="post">
+                <input type="hidden" name="redirect_category_slug" value="{{ category_to_slug[selected_category] }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit teacher</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-control" name="first_name" id="edit-first-name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-control" name="last_name" id="edit-last-name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Position</label>
+                            <input type="text" class="form-control" name="position" id="edit-position" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">TTC Name</label>
+                            <input type="text" class="form-control" name="ttc_name" id="edit-ttc-name" placeholder="Name shown in payslip" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status" id="edit-status">
+                                <option value="Active">Active</option>
+                                <option value="Inactive">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Role</label>
+                            <select class="form-select" name="category" id="edit-category">
+                                {% for category in categories %}
+                                <option value="{{ category }}">{{ category }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const editModal = document.getElementById("editTeacherModal");
+    const editForm = document.getElementById("editTeacherForm");
+    if (!editModal || !editForm) return;
+    editModal.addEventListener("show.bs.modal", (ev) => {
+        const btn = ev.relatedTarget;
+        if (!btn || !btn.classList.contains("btn-edit-teacher")) return;
+        const id = btn.getAttribute("data-teacher-id");
+        editForm.action = "{{ url_for('edit_teacher', teacher_id=0) }}".replace(/\/0\//, "/" + id + "/");
+        document.getElementById("edit-first-name").value = btn.getAttribute("data-first-name") || "";
+        document.getElementById("edit-last-name").value = btn.getAttribute("data-last-name") || "";
+        document.getElementById("edit-ttc-name").value = btn.getAttribute("data-ttc-name") || "";
+        document.getElementById("edit-position").value = btn.getAttribute("data-position") || "";
+        document.getElementById("edit-status").value = btn.getAttribute("data-status") || "Active";
+        document.getElementById("edit-category").value = btn.getAttribute("data-category") || "Teacher";
+    });
+});
+</script>
+{% endblock %}

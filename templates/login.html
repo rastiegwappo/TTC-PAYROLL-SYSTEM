@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Admin Login | TTC Payroll{% endblock %}
+{% block head_extra %}
+<script>
+  if (window.history.replaceState) {
+    try { history.replaceState(null, null, location.href); } catch (e) {}
+  }
+</script>
+{% endblock %}
+{% block body_class %}login-body-bg{% endblock %}
+{% block internal_css %}
+body.login-body-bg {
+  background: linear-gradient(160deg, #eef2ff 0%, #f6f8ff 45%, #e8edff 100%);
+  min-height: 100vh;
+}
+.login-page {
+  min-height: calc(100vh - 2rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 0;
+}
+.login-shell {
+  width: 100%;
+  max-width: 440px;
+}
+.login-card {
+  border: none;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 24px 56px rgba(59, 91, 219, 0.22);
+  backdrop-filter: blur(2px);
+}
+.login-header {
+  background: linear-gradient(180deg, #f8faff 0%, #eef2ff 100%);
+  border-bottom: 1px solid #e2e8ff;
+  padding: 2rem 1.75rem 1.5rem;
+  text-align: center;
+  position: relative;
+}
+.login-header::after {
+  content: "";
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: 0.55rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #dbe5ff, transparent);
+}
+.login-logo-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.login-logo-container img {
+  max-height: 80px;
+  width: auto;
+}
+.login-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.login-brand-text .brand-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #2f3f88;
+  letter-spacing: 0.04em;
+}
+.login-brand-text .brand-tagline {
+  font-size: 0.85rem;
+  color: #6b7a90;
+  font-weight: 500;
+}
+.login-header .subtitle {
+  font-size: 0.9rem;
+  color: #5f6b7a;
+  margin-top: 0.75rem;
+  font-weight: 500;
+}
+.login-body {
+  padding: 1.75rem;
+  background: #fff;
+}
+.login-body .form-control {
+  border-radius: 10px;
+  padding: 0.65rem 0.9rem;
+  border-color: #dbe3ff;
+}
+.login-body .form-control:focus {
+  border-color: #5c7cfa;
+  box-shadow: 0 0 0 0.2rem rgba(92, 124, 250, 0.2);
+}
+.login-body .btn-primary {
+  border-radius: 10px;
+  padding: 0.65rem;
+  font-weight: 600;
+  box-shadow: 0 8px 16px rgba(59, 91, 219, 0.22);
+}
+.login-body .btn-primary:hover {
+  transform: translateY(-1px);
+}
+{% endblock %}
+{% block content %}
+<div class="login-page">
+  <div class="login-shell">
+    <div class="card login-card app-card">
+      <div class="login-header">
+        <div class="login-logo-container">
+          <img src="{{ url_for('static', filename='images/ttc-logo-transparent.png') }}" alt="TTC Technological Training Center">
+          <div class="login-brand-text">
+            <span class="brand-title">TECHNOLOGICAL<br>TRAINING CENTER</span>
+            <span class="brand-tagline">Payroll System</span>
+          </div>
+        </div>
+        <p class="subtitle mb-0">Admin access only</p>
+      </div>
+      <div class="login-body">
+        <form method="post" autocomplete="off">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Username</label>
+            <input type="text" class="form-control" name="username" required placeholder="Enter username">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Password</label>
+            <input type="password" class="form-control" name="password" required placeholder="Enter password">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Sign in</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
